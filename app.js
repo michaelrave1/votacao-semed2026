@@ -194,6 +194,7 @@ const uiState = {
   accessNotice: "",
   candidateNotice: "",
   sessionNotice: "",
+  selectedVoterType: VOTER_TYPES[0],
   resultUnitFilter: "",
   resultTypeFilter: "",
   ballotDigits: "",
@@ -759,6 +760,12 @@ async function handleChange(event) {
     return;
   }
 
+  if (target instanceof HTMLInputElement && target.name === "voterType" && target.checked) {
+    if (VOTER_TYPES.includes(target.value)) {
+      uiState.selectedVoterType = target.value;
+    }
+  }
+
   if (target.id === "results-unit-filter") {
     uiState.resultUnitFilter = target.value;
     renderApp();
@@ -890,6 +897,8 @@ async function submitSessionForm(formData) {
     renderApp();
     return;
   }
+
+  uiState.selectedVoterType = voterType;
 
   try {
     const result = await runElectionStateTransaction((draftState) => {
@@ -1784,7 +1793,7 @@ function renderVoterTypeCard(type, index) {
 
   return `
     <label class="voter-type-card">
-      <input type="radio" name="voterType" value="${escapeHtml(type)}" ${index === 0 ? "checked" : ""}>
+      <input type="radio" name="voterType" value="${escapeHtml(type)}" ${uiState.selectedVoterType === type ? "checked" : ""}>
       <strong>${escapeHtml(card.title)}</strong>
     </label>
   `;
