@@ -2668,12 +2668,37 @@ function renderSessionsTab() {
   `;
 }
 
+function renderReportChart(title, rows) {
+  const max = Math.max(1, ...rows.map(([, count]) => count));
+  return `
+    <article class="table-card stack">
+      <h3 class="section-title">${title}</h3>
+      <ul class="report-chart">
+        ${rows.map(([label, count]) => `
+          <li>
+            <div class="report-chart-label"><span>${escapeHtml(label)}</span><strong>${count}</strong></div>
+            <div class="results-chart-track" aria-hidden="true">
+              <div class="results-chart-bar" style="width: ${(count / max) * 100}%"></div>
+            </div>
+          </li>
+        `).join("")}
+      </ul>
+    </article>
+  `;
+}
+
 function renderResultsTab() {
-  const filteredVotes = appState.votes.filter((vote) => {
-    const unitMatch = !uiState.resultUnitFilter || vote.unitId === uiState.resultUnitFilter;
-    const typeMatch = !uiState.resultTypeFilter || vote.voterType === uiState.resultTypeFilter;
-    return unitMatch && typeMatch;
+  const unitVotes = appState.votes.filter(
+    (vote) => !uiState.resultUnitFilter || vote.unitId === uiState.resultUnitFilter,
+  );
+  const profileCounts = new Map(VOTER_TYPES.map((profile) => [profile, 0]));
+  unitVotes.forEach((vote) => {
+    const profile = vote.voterType || "Perfil não informado";
+    profileCounts.set(profile, (profileCounts.get(profile) || 0) + 1);
   });
+  const filteredVotes = unitVotes.filter(
+    (vote) => !uiState.resultTypeFilter || vote.voterType === uiState.resultTypeFilter,
+  );
 
   const validVotes = filteredVotes.filter((vote) => isValidVoteType(vote.voteType));
   const blankVotes = filteredVotes.filter((vote) => vote.voteType === "Em Branco").length;
@@ -2735,20 +2760,33 @@ function renderResultsTab() {
 
   return `
     <section class="stack">
+      <section class="table-card stack">
+        <h2 class="section-title">Relatório de votação</h2>
+        <div class="field field-light report-unit-filter">
+          <label for="results-unit-filter">Unidade escolar</label>
+          <select id="results-unit-filter">
+            <option value="">Todas as unidades</option>
+            ${appState.units.map((unit) => optionTag(unit.id, uiState.resultUnitFilter, unit.name)).join("")}
+          </select>
+        </div>
+        <p class="subtle">Cada voto registrado conta uma vez, incluindo votos em branco e nulos.</p>
+        <div class="report-charts">
+          ${renderReportChart("Votos por perfil de votante", [...profileCounts])}
+          ${renderReportChart("Total de votos", [
+            ["Total registrado", unitVotes.length],
+            ["Válidos", unitVotes.filter((vote) => isValidVoteType(vote.voteType)).length],
+            ["Em branco", unitVotes.filter((vote) => vote.voteType === "Em Branco").length],
+            ["Nulos", unitVotes.filter((vote) => vote.voteType === "Nulo").length],
+          ])}
+        </div>
+      </section>
       <article class="table-card stack">
         <div class="status-strip">
           <span>
             <strong>Filtros de apuração</strong><br>
-            <span class="subtle">Refine a leitura por unidade escolar e perfil do votante.</span>
+            <span class="subtle">Refine os detalhes abaixo por perfil do votante.</span>
           </span>
           <div class="filters-row">
-            <div class="field field-light" style="min-width: 220px;">
-              <label for="results-unit-filter">Unidade escolar</label>
-              <select id="results-unit-filter">
-                <option value="">Todas</option>
-                ${appState.units.map((unit) => optionTag(unit.id, uiState.resultUnitFilter, unit.name)).join("")}
-              </select>
-            </div>
             <div class="field field-light" style="min-width: 220px;">
               <label for="results-type-filter">Perfil do votante</label>
               <select id="results-type-filter">
