@@ -2737,6 +2737,7 @@ function renderResultsTab() {
   const maxCandidateVotes = sortedTotals.length ? Math.max(...sortedTotals.map((item) => item.count)) : 0;
 
   const unitTotals = new Map();
+  const unitReportProfiles = [...profileCounts.keys()];
   filteredVotes.forEach((vote) => {
     const key = vote.unitId || vote.unitName || "sem-unidade";
     if (!unitTotals.has(key)) {
@@ -2748,11 +2749,14 @@ function renderResultsTab() {
         weightedValid: 0,
         blank: 0,
         nullVotes: 0,
+        votesByProfile: new Map(),
       });
     }
 
     const item = unitTotals.get(key);
     item.total += 1;
+    const profile = vote.voterType || "Perfil não informado";
+    item.votesByProfile.set(profile, (item.votesByProfile.get(profile) || 0) + 1);
     if (isValidVoteType(vote.voteType)) {
       item.valid += 1;
       item.weightedValid += getVoteWeight(vote);
@@ -2852,7 +2856,7 @@ function renderResultsTab() {
       <article class="table-card stack">
         <div>
           <h2 class="section-title">Total por unidade de ensino</h2>
-          <p class="subtle">Quantidade de votos por unidade dentro dos filtros atuais.</p>
+          <p class="subtle">Quantidade de votos por unidade e perfil do eleitor dentro dos filtros atuais.</p>
         </div>
         ${
           sortedUnitTotals.length
@@ -2863,6 +2867,7 @@ function renderResultsTab() {
                     <tr>
                       <th>Unidade</th>
                       <th>Total</th>
+                      ${unitReportProfiles.map((profile) => `<th scope="col">${escapeHtml(profile)}</th>`).join("")}
                       <th>Válidos</th>
                       <th>Peso válido</th>
                       <th>Em branco</th>
@@ -2876,6 +2881,7 @@ function renderResultsTab() {
                           <tr>
                             <td>${escapeHtml(item.unitName)}</td>
                             <td><strong>${item.total}</strong></td>
+                            ${unitReportProfiles.map((profile) => `<td>${item.votesByProfile.get(profile) || 0}</td>`).join("")}
                             <td>${item.valid}</td>
                             <td>${item.weightedValid}</td>
                             <td>${item.blank}</td>
